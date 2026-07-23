@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatial Panner — UI direction</title>
+<style>
+:root{
+  --bg-0:#0b0e13;   /* deepest — scene backdrop  */
+  --bg-1:#10151c;   /* window / panel            */
+  --bg-2:#161d26;   /* raised control well       */
+  --bg-3:#1e2732;   /* control face              */
+  --line:#2b3644;   /* borders / wireframe       */
+  --line-soft:rgba(122,142,168,.14);
+  --text-0:#d6deea;
+  --text-1:#8794a6;
+  --text-2:#5a6675;
+  --accent:#3b74e8; /* blue — fill / LED / armed  */
+  --accent-hi:#5a8cf2;
+  --accent-dim:#20365c;
+  --accent-glow:rgba(74,127,230,.55);
+  --particle:#eef4ff;
+  --track:#2a3644;
+  --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(1200px 700px at 30% -10%,#12202f 0%,transparent 55%),var(--bg-0);
+  color:var(--text-0);font-family:var(--font-ui);-webkit-font-smoothing:antialiased;padding:28px;line-height:1.4}
+.wrap{max-width:1180px;margin:0 auto}
+
+/* plugin window */
+.plugin{background:linear-gradient(180deg,#121822,#0e131a);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden}
+.titlebar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;
+  border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.03),transparent)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent-glow)}
+.brand h1{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.titlebar .meta{font-family:var(--font-mono);font-size:11px;color:var(--text-2);letter-spacing:.05em}
+
+.body{display:grid;grid-template-columns:1.6fr .9fr}
+@media(max-width:900px){.body{grid-template-columns:1fr}}
+
+/* 3D scene */
+.scene{position:relative;background:radial-gradient(700px 460px at 50% 42%,#10161f 0%,#0a0d12 70%);
+  border-right:1px solid var(--line);min-height:452px}
+.scene canvas{display:block;width:100%;height:100%}
+.scene .hint{position:absolute;left:14px;bottom:12px;font-size:10.5px;color:var(--text-2);
+  letter-spacing:.04em;font-family:var(--font-mono)}
+.scene .tag{position:absolute;left:14px;top:12px;font-size:10px;color:var(--text-1);text-transform:uppercase;letter-spacing:.16em}
+.slidectl{position:absolute;right:14px;display:flex;align-items:center;gap:8px;
+  font-size:9.5px;letter-spacing:.12em;color:var(--text-2);font-family:var(--font-mono)}
+.slidectl.width{bottom:34px}.slidectl.timbre{bottom:12px}
+.slidectl .mono{width:34px;text-align:right}
+.slidectl input[type=range]{-webkit-appearance:none;appearance:none;width:88px;height:3px;border-radius:2px;background:var(--track);outline:none}
+.slidectl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 6px var(--accent-glow);cursor:pointer}
+.slidectl input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--accent);cursor:pointer}
+.lvlctl{position:absolute;right:14px;top:12px;display:flex;align-items:center;gap:8px;
+  font-size:9.5px;letter-spacing:.12em;color:var(--text-2);font-family:var(--font-mono)}
+.lvlbar{width:88px;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+.lvlbar i{display:block;height:100%;width:60%;background:linear-gradient(90deg,var(--accent),var(--accent-hi))}
+
+/* rack */
+.rack{padding:16px 18px 20px}
+.colhead{display:grid;grid-template-columns:84px 1fr;gap:14px;padding:0 4px 10px;
+  border-bottom:1px solid var(--line-soft);margin-bottom:6px}
+.colhead span{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-2)}
+.row{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center;padding:12px 4px;
+  border-bottom:1px solid var(--line-soft)}
+.row:last-child{border-bottom:0}
+
+/* flat ring knob */
+.knobcell{display:flex;flex-direction:column;align-items:center;gap:5px}
+.knob{width:58px;height:58px;cursor:ns-resize;touch-action:none}
+.knob .track{fill:none;stroke:var(--track);stroke-width:3;stroke-linecap:round}
+.knob .fill{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--accent-glow))}
+.knob .ptr{stroke:var(--text-0);stroke-width:2;stroke-linecap:round}
+.knob .tick{stroke:var(--text-2);stroke-width:2;stroke-linecap:round}
+.knob:hover .track{stroke:#35485c}
+.klabel{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-1)}
+.kval{font-family:var(--font-mono);font-size:12px;color:var(--text-0)}
+.kunit{color:var(--text-2)}
+
+/* lfo cell: vertical stack of amount + rate */
+.lfo{display:flex;align-items:center}
+.lfo .stack{display:flex;flex-direction:column;gap:8px;width:100%;max-width:190px}
+.field{display:flex;align-items:center;gap:10px}
+.field > label{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2);width:58px;text-align:right;white-space:nowrap}
+.scrub{flex:1;background:var(--bg-2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:ew-resize;user-select:none;
+  touch-action:none;transition:border-color .12s,background .12s}
+.scrub:hover{border-color:#35485c;background:#19212b}
+.scrub .num{font-family:var(--font-mono);font-size:12.5px;color:var(--text-0)}
+.scrub .car{color:var(--text-2);font-size:10px}
+.scrub.armed .num{color:var(--accent-hi)}
+
+/* global switches (output row) */
+.globals{flex-direction:column;align-items:flex-start;gap:12px}
+.segwrap{display:flex;flex-direction:column;gap:5px}
+.segwrap > label{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)}
+.seg{display:inline-flex;background:var(--bg-2);border:1px solid var(--line);border-radius:7px;padding:2px;gap:2px}
+.seg button{font-family:var(--font-ui);font-size:10px;letter-spacing:.06em;color:var(--text-1);background:transparent;
+  border:0;border-radius:5px;padding:6px 10px;cursor:pointer;text-transform:uppercase}
+.seg button.on{background:var(--accent-dim);color:var(--accent-hi);box-shadow:inset 0 0 0 1px rgba(90,140,242,.35)}
+.led{width:6px;height:6px;border-radius:50%;background:#2a3442;display:inline-block;margin-right:6px;vertical-align:middle}
+.led.on{background:var(--accent);box-shadow:0 0 8px var(--accent-glow)}
+
+/* style guide */
+.guide{margin-top:34px}
+.guide h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-1);margin-bottom:16px;
+  padding-bottom:8px;border-bottom:1px solid var(--line)}
+.guide h3{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2);margin:22px 0 12px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.sw{width:132px;background:var(--bg-1);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.sw .chip{height:48px}.sw .info{padding:8px 10px}
+.sw .info b{font-family:var(--font-mono);font-size:11px;color:var(--text-0);font-weight:500}
+.sw .info span{display:block;font-size:10px;color:var(--text-2);margin-top:2px}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line-soft)}
+th{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-2);font-weight:600}
+td{color:var(--text-1)}td b{color:var(--text-0);font-weight:500}
+td code,.mono{font-family:var(--font-mono);font-size:11.5px;color:var(--accent-hi)}
+.type-row{display:flex;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px solid var(--line-soft)}
+.type-row .role{width:150px;font-size:10px;color:var(--text-2);text-transform:uppercase;letter-spacing:.1em}
+.note{font-size:11.5px;color:var(--text-2);margin-top:10px;max-width:760px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="plugin">
+    <div class="titlebar">
+      <div class="brand"><span class="dot"></span><h1>Spatial&nbsp;Panner</h1></div>
+      <div class="meta">BINAURAL · HRIR · LISTEN S001</div>
+    </div>
+    <div class="body">
+      <div class="scene">
+        <div class="tag">Spatial view</div>
+        <canvas id="scene"></canvas>
+        <div class="hint">drag&nbsp;·&nbsp;orbit&nbsp;&nbsp;|&nbsp;&nbsp;wheel&nbsp;·&nbsp;zoom&nbsp;&nbsp;(display&nbsp;only)</div>
+        <div class="lvlctl" title="Simulated input level — drives particle count"><span>LEVEL</span>
+          <div class="lvlbar"><i id="lvlfill"></i></div></div>
+        <div class="slidectl width" title="Preview: input stereo width — lateral spread">
+          <span>WIDTH</span><input id="spread" type="range" min="0" max="100" value="40">
+          <span id="spreadv" class="mono">40%</span></div>
+        <div class="slidectl timbre" title="Preview: spectral flatness (tonal ↔ noisy) — dispersion">
+          <span>TIMBRE</span><input id="flat" type="range" min="0" max="100" value="20">
+          <span id="flatv" class="mono">tonal</span></div>
+      </div>
+      <div class="rack">
+        <div class="colhead"><span>Param</span><span>LFO</span></div>
+        <div id="rows"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="guide">
+    <h2>Style guide — the visual contract for the JUCE LookAndFeel</h2>
+
+    <h3>Colour tokens</h3>
+    <div class="swatches" id="swatches"></div>
+
+    <h3>Type roles</h3>
+    <div>
+      <div class="type-row"><div class="role">Title</div>
+        <div style="font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase">SPATIAL PANNER</div>
+        <div class="mono">ui · 13/600 · .14em · caps</div></div>
+      <div class="type-row"><div class="role">Param label</div>
+        <div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-1)">AZIMUTH</div>
+        <div class="mono">ui · 10 · .12em · caps</div></div>
+      <div class="type-row"><div class="role">Value readout</div>
+        <div style="font-family:var(--font-mono);font-size:12.5px">-42°</div>
+        <div class="mono">mono · 12.5</div></div>
+      <div class="type-row"><div class="role">Micro label</div>
+        <div style="font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)">RATE</div>
+        <div class="mono">ui · 8.5 · .14em · caps</div></div>
+    </div>
+
+    <h3>Control anatomy &amp; states</h3>
+    <table>
+      <thead><tr><th>Control</th><th>Idle</th><th>Hover</th><th>Active / Modulated</th></tr></thead>
+      <tbody>
+        <tr><td><b>Knob</b> (flat ring)</td>
+            <td>open track <code>--track</code>, colored fill <code>--accent</code>, pointer <code>--text-0</code></td>
+            <td>track → <code>#35485c</code>; drag = ns-resize</td>
+            <td>pointer stays at the <b>base</b> value; the colored <b>fill length</b> tracks base + live LFO</td></tr>
+        <tr><td><b>Scrub box</b> (amount, rate)</td>
+            <td>well <code>--bg-2</code>, mono value, ↔ caret</td>
+            <td>border <code>#35485c</code>, well lightens</td>
+            <td>value → <code>--accent-hi</code> while dragging (ew-resize)</td></tr>
+        <tr><td><b>Segmented</b> (global Polarity, Clock)</td>
+            <td>segments <code>--text-1</code> on <code>--bg-2</code></td><td>—</td>
+            <td>selected: <code>--accent-dim</code> fill + <code>--accent-hi</code> text + inner ring</td></tr>
+        <tr><td><b>Receiver</b> (listener)</td>
+            <td>body + two short, thin <b>pyramid</b> spikes at 45° on ±X (interaural axis)</td><td>—</td>
+            <td>orbits with the camera; fixed at origin</td></tr>
+        <tr><td><b>Particle cloud</b> (source)</td>
+            <td>tiny flat <code>--particle</code> dots, no glow (cap ~140)</td><td>—</td>
+            <td><b>count</b>←level · <b>spread</b>←width · <b>dispersion</b>←spectral flatness · <b>burst</b>←transient; pos tracks az/el/dist &amp; LFO</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Token → JUCE mapping</h3>
+    <table>
+      <thead><tr><th>Token</th><th>Value</th><th>JUCE LookAndFeel target</th></tr></thead>
+      <tbody>
+        <tr><td><b>--bg-1 / --bg-2</b></td><td><code>#10151c</code> / <code>#161d26</code></td>
+            <td><code>ResizableWindow::backgroundColourId</code>; scrub/segment fills</td></tr>
+        <tr><td><b>--track</b></td><td><code>#2a3644</code></td><td><code>Slider::rotarySliderOutlineColourId</code> (open track)</td></tr>
+        <tr><td><b>--accent</b></td><td><code>#3b74e8</code></td>
+            <td><code>Slider::rotarySliderFillColourId</code>; LED / armed / selected segment</td></tr>
+        <tr><td><b>--accent-hi</b></td><td><code>#5a8cf2</code></td><td>active value text, selected segment text</td></tr>
+        <tr><td><b>--accent-dim</b></td><td><code>#20365c</code></td><td>selected segment fill (segmented LnF)</td></tr>
+        <tr><td><b>--text-0 (pointer)</b></td><td><code>#d6deea</code></td><td><code>Slider::thumbColourId</code> — pointer line fixed at the base value</td></tr>
+        <tr><td><b>--text-2</b></td><td><code>#5a6675</code></td><td>micro labels; secondary text</td></tr>
+        <tr><td><b>--line</b></td><td><code>#2b3644</code></td><td>borders, wireframe box / grid (OpenGL line colour)</td></tr>
+        <tr><td><b>--particle / --accent-glow</b></td><td><code>#eef4ff</code> / rgba blue</td><td>OpenGL point-sprite core + additive halo</td></tr>
+      </tbody>
+    </table>
+
+    <p class="note"><b>Layout contract:</b> left = OpenGL spatial view (display-only; orbit-drag + low-sensitivity
+    wheel-zoom) — a minimal <b>receiver</b> object (body + two ear-antennas on the interaural ±X axis) at origin,
+    a particle-cloud source driven by the input signal: <b>count</b>←level (cap ~140), <b>spread</b>←stereo width
+    (lateral), <b>dispersion</b>←spectral flatness (tonal tight / noisy scattered), <b>burst</b>←transient onsets
+    (LEVEL &amp; transients are simulated here; WIDTH and TIMBRE are preview sliders), plus wireframe box + floor grid.
+    Right = a 4-row rack; each row = <em>flat ring knob</em>
+    + <em>LFO cell</em> holding a vertical stack of <b>Amount</b> / <b>Rate</b> scrub boxes. Output row has no LFO;
+    its cell holds the two <b>global</b> switches: <b>Polarity</b> (Uni/Bi) and <b>Clock</b> (Free/Sync). Rate reads
+    Hz in Free (0.1–17), note divisions in Sync (1/32t…4d). Amount ranges: azimuth ±180°, elevation ±90°, distance ±6 m.</p>
+  </div>
+</div>
+
+<script>
+const PARAMS=[
+  {id:'azimuth',  label:'Azimuth',  unit:'°', min:-180,max:180, val:-42, lfo:true, amt:60},
+  {id:'elevation',label:'Elevation',unit:'°', min:-45, max:90,  val:12,  lfo:true, amt:22},
+  {id:'distance', label:'Distance', unit:'m', min:1,   max:10,  val:1.6, lfo:true, amt:2.0},
+  {id:'output',   label:'Output',   unit:'dB',min:-24, max:12,  val:0,   lfo:false},
+];
+const RATE_SYNC=['1/32t','1/32','1/16t','1/16','1/8t','1/16d','1/8','1/4t','1/8d','1/4','1/2t','1/4d','1/2','1/2d','1','1d','2','2d','4','4d'];
+let SYNC=false, BIP=true, SPREAD=0.4, LEVEL=0.6, FLAT=0.2, BURST=0, TNOW=0;
+const state={};
+const rowsEl=document.getElementById('rows');
+const A0=-2.618,A1=2.618; // ~300deg sweep, gap at bottom
+
+function fmt(p,v){if(p.id==='distance')return v.toFixed(2);
+  if(p.id==='output')return (v>0?'+':'')+v.toFixed(1);return v.toFixed(0);}
+function polar(cx,cy,r,a){return [cx+r*Math.sin(a),cy-r*Math.cos(a)];}
+function arc(cx,cy,r,a0,a1){const [x0,y0]=polar(cx,cy,r,a0),[x1,y1]=polar(cx,cy,r,a1);
+  const large=(a1-a0)>Math.PI?1:0;return `M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`;}
+
+PARAMS.forEach(p=>{
+  state[p.id]={val:p.val, amt:p.amt||0, rate:2.0, rateIdx:8};
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML=`<div class="knobcell">
+      <svg class="knob" data-p="${p.id}" width="58" height="58" viewBox="0 0 58 58">
+        <path class="track" d="${arc(29,29,22,A0,A1)}"/><path class="fill" d=""/>
+        <line class="ptr"  x1="29" y1="29" x2="29" y2="10"/></svg>
+      <div class="klabel">${p.label}</div>
+      <div class="kval" id="v-${p.id}"></div></div>`;
+  const lfo=document.createElement('div');lfo.className='lfo';
+  if(p.lfo){
+    lfo.innerHTML=`<div class="stack">
+      <div class="field"><label>Amount</label>
+        <div class="scrub" data-p="${p.id}" data-k="amt"><span class="num"></span><span class="car">↔</span></div></div>
+      <div class="field"><label>Rate</label>
+        <div class="scrub" data-p="${p.id}" data-k="rate"><span class="num"></span><span class="car">↔</span></div></div>
+    </div>`;
+  }else{
+    lfo.innerHTML=`<div class="stack">
+      <div class="field"><label>Polarity</label>
+        <div class="seg" data-k="pol"><button data-on="0">UNI</button><button data-on="1" class="on">BI</button></div></div>
+      <div class="field"><label><span class="led" id="clk-led"></span>Clock</label>
+        <div class="seg" data-k="sync"><button data-on="0" class="on">FREE</button><button data-on="1">SYNC</button></div></div>
+    </div>`;
+  }
+  row.appendChild(lfo);rowsEl.appendChild(row);
+  const s=state[p.id];
+  s.knob=row.querySelector('.knob');s.valEl=row.querySelector('#v-'+p.id);
+  s.valEl.innerHTML=fmt(p,s.val)+'<span class="kunit">'+p.unit+'</span>';
+});
+
+function drawKnob(p,eff){
+  const s=state[p.id],svg=s.knob;
+  // colored fill length tracks the modulated (effective) value ...
+  const na=(eff-p.min)/(p.max-p.min),ea=A0+na*(A1-A0);
+  svg.querySelector('.fill').setAttribute('d',arc(29,29,22,A0,ea));
+  // ... while the pointer stays put at the base value the knob is set to.
+  const nb=(s.val-p.min)/(p.max-p.min),ba=A0+nb*(A1-A0);
+  const [px,py]=polar(29,29,21,ba),[cx,cy]=polar(29,29,7,ba);
+  const ptr=svg.querySelector('.ptr');
+  ptr.setAttribute('x1',cx);ptr.setAttribute('y1',cy);ptr.setAttribute('x2',px);ptr.setAttribute('y2',py);
+}
+function rateText(p){const s=state[p.id];return SYNC?RATE_SYNC[s.rateIdx]:s.rate.toFixed(2)+' Hz';}
+function refreshScrubs(){document.querySelectorAll('.scrub').forEach(el=>{
+  const p=PARAMS.find(x=>x.id===el.dataset.p),s=state[p.id];
+  if(el.dataset.k==='amt')el.querySelector('.num').textContent=(BIP?'±':'')+s.amt.toFixed(p.id==='distance'?1:0)+p.unit;
+  else el.querySelector('.num').textContent=rateText(p);});}
+
+function drag(el,onMove){el.addEventListener('pointerdown',e=>{
+  el.setPointerCapture(e.pointerId);el.classList.add('armed');const sx=e.clientX,sy=e.clientY;
+  const mv=ev=>onMove(ev.clientX-sx,ev.clientY-sy);
+  const up=()=>{el.classList.remove('armed');el.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);};
+  el.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);});}
+
+document.querySelectorAll('.knob').forEach(k=>{const p=PARAMS.find(x=>x.id===k.dataset.p),s=state[p.id];let base;
+  k.addEventListener('pointerdown',()=>base=s.val);
+  drag(k,(dx,dy)=>{const range=p.max-p.min;s.val=Math.max(p.min,Math.min(p.max,base-dy/160*range));
+    s.valEl.innerHTML=fmt(p,s.val)+'<span class="kunit">'+p.unit+'</span>';});});
+document.querySelectorAll('.scrub').forEach(el=>{const p=PARAMS.find(x=>x.id===el.dataset.p),s=state[p.id],k=el.dataset.k;let base;
+  el.addEventListener('pointerdown',()=>base=(k==='amt')?s.amt:(SYNC?s.rateIdx:s.rate));
+  drag(el,(dx)=>{if(k==='amt'){const span=(p.id==='distance')?6:(p.id==='azimuth'?180:90);
+      s.amt=Math.max(0,Math.min(span,base+dx/200*span));}
+    else if(SYNC){s.rateIdx=Math.max(0,Math.min(RATE_SYNC.length-1,Math.round(base+dx/22)));}
+    else{s.rate=Math.max(.1,Math.min(17,base+dx/120*17));}refreshScrubs();});});
+document.querySelector('.seg[data-k="pol"]').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  BIP=b.dataset.on==='1';refreshScrubs();}));
+document.querySelector('.seg[data-k="sync"]').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  SYNC=b.dataset.on==='1';document.getElementById('clk-led').classList.toggle('on',SYNC);refreshScrubs();}));
+refreshScrubs();
+
+/* ---------------- 3D scene ---------------- */
+const spreadEl=document.getElementById('spread');
+spreadEl.addEventListener('input',()=>{SPREAD=spreadEl.value/100;document.getElementById('spreadv').textContent=spreadEl.value+'%';});
+const flatEl=document.getElementById('flat');
+flatEl.addEventListener('input',()=>{FLAT=flatEl.value/100;
+  document.getElementById('flatv').textContent=FLAT<.33?'tonal':(FLAT<.66?'mixed':'noisy');});
+const cv=document.getElementById('scene'),ctx=cv.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();
+  W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+new ResizeObserver(resize).observe(cv);resize();
+const cam={yaw:-0.6,pitch:0.5,zoom:1};
+cv.addEventListener('pointerdown',e=>{const sx=e.clientX,sy=e.clientY,y0=cam.yaw,p0=cam.pitch;cv.setPointerCapture(e.pointerId);
+  const mv=ev=>{cam.yaw=y0+(ev.clientX-sx)*.008;cam.pitch=Math.max(.05,Math.min(1.35,p0+(ev.clientY-sy)*.006));};
+  const up=()=>{cv.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);};
+  cv.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.max(.6,Math.min(1.8,cam.zoom-e.deltaY*.0012));},{passive:false});
+
+function project(x,y,z){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
+  let X=x*cy-z*sy,Z=x*sy+z*cy,Y=y;const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+  const Y2=Y*cp-Z*sp,Z2=Y*sp+Z*cp;const persp=1/(1+Z2*0.16);
+  const s=Math.min(W,H)*0.34*cam.zoom*persp;return [W/2+X*s,H*0.52-Y2*s,Z2,persp];}
+function line(a,b,col,w){ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+function disc(p,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();}
+
+const C=1;
+const STRAY=Array.from({length:7},()=>[(Math.random()*2-1)*C,(Math.random()*2-1)*C,(Math.random()*2-1)*C]);
+const MAXP=140;   // performance cap on the source cloud
+// [bx,by,bz, seed, rx,ry,rz] — base position + isotropic scatter direction (for flatness)
+const PC=Array.from({length:MAXP},()=>{const a=Math.random()*7,r=Math.random()**.5*0.16;
+  return [Math.cos(a)*r,(Math.random()*2-1)*0.14,Math.sin(a)*r,Math.random(),
+          Math.random()*2-1,Math.random()*2-1,Math.random()*2-1];});
+
+// vector helpers
+const vadd=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const vmul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const vnorm=a=>{const m=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/m,a[1]/m,a[2]/m];};
+
+// thin pyramid spike from an attach point along dir (used for the ear antennas)
+const SPIKE_LEN=0.11, SPIKE_HS=0.011;   // short + thin, small base
+function drawSpike(attach,dir){
+  const d=vnorm(dir);
+  let u=vnorm(vcross(d,[0,0,1]));
+  const v=vcross(d,u);
+  const apex=vadd(attach,vmul(d,SPIKE_LEN));
+  const b=[vadd(attach,vadd(vmul(u,SPIKE_HS),vmul(v,SPIKE_HS))),
+           vadd(attach,vadd(vmul(u,-SPIKE_HS),vmul(v,SPIKE_HS))),
+           vadd(attach,vadd(vmul(u,-SPIKE_HS),vmul(v,-SPIKE_HS))),
+           vadd(attach,vadd(vmul(u,SPIKE_HS),vmul(v,-SPIKE_HS)))];
+  const faces=[[b[0],b[1],apex],[b[1],b[2],apex],[b[2],b[3],apex],[b[3],b[0],apex]];
+  const shade=['#6d8cb4','#9ab8de','#5f7ba1','#adc7e8'];
+  faces.map((f,i)=>{const P=f.map(x=>project(...x));return {P,z:(P[0][2]+P[1][2]+P[2][2])/3,c:shade[i]};})
+       .sort((a,b)=>b.z-a.z)
+       .forEach(it=>{ctx.beginPath();ctx.moveTo(it.P[0][0],it.P[0][1]);ctx.lineTo(it.P[1][0],it.P[1][1]);
+         ctx.lineTo(it.P[2][0],it.P[2][1]);ctx.closePath();ctx.fillStyle=it.c;ctx.fill();
+         ctx.strokeStyle='rgba(205,222,246,.3)';ctx.lineWidth=.7;ctx.stroke();});
+}
+function drawReceiver(){
+  const bodyC=project(0,-0.05,0);
+  const bs=bodyC[3]*Math.min(W,H)*0.045;
+  const aL=[-0.09,0.03,0], dL=[-1,1,0];   // attached to body, 45deg up-out
+  const aR=[ 0.09,0.03,0], dR=[ 1,1,0];
+  const drawBody=()=>{const bg=ctx.createLinearGradient(bodyC[0],bodyC[1]-bs,bodyC[0],bodyC[1]+bs);
+    bg.addColorStop(0,'#a7c2e4');bg.addColorStop(1,'#5f7799');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.ellipse(bodyC[0],bodyC[1],bs*0.92,bs*1.1,0,0,7);ctx.fill();
+    ctx.fillStyle='rgba(230,240,255,.35)';ctx.beginPath();ctx.ellipse(bodyC[0],bodyC[1]-bs*0.35,bs*0.5,bs*0.4,0,0,7);ctx.fill();};
+  const zL=project(...vadd(aL,vmul(vnorm(dL),SPIKE_LEN)))[2];
+  const zR=project(...vadd(aR,vmul(vnorm(dR),SPIKE_LEN)))[2];
+  [{z:zL,f:()=>drawSpike(aL,dL)},{z:zR,f:()=>drawSpike(aR,dR)},
+   {z:bodyC[2],f:drawBody}].sort((a,b)=>b.z-a.z).forEach(it=>it.f());
+}
+function drawScene(src){
+  ctx.clearRect(0,0,W,H);
+  const g=3;
+  for(let i=-g;i<=g;i++){const t=i/g*C;
+    line(project(t,-C,-C),project(t,-C,C),'rgba(120,150,185,.10)',1);
+    line(project(-C,-C,t),project(C,-C,t),'rgba(120,150,185,.10)',1);}
+  const V=[[-C,-C,-C],[C,-C,-C],[C,-C,C],[-C,-C,C],[-C,C,-C],[C,C,-C],[C,C,C],[-C,C,C]].map(p=>project(...p));
+  [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b])=>line(V[a],V[b],'rgba(150,175,205,.22)',1));
+  drawReceiver();
+  STRAY.forEach(s=>{const p=project(...s);ctx.globalAlpha=.5*p[3];disc(p,2.2*p[3],'#2d5bd7');});ctx.globalAlpha=1;
+  // source cloud: tiny flat dots, no glow.
+  //   COUNT      ← input level (capped at MAXP; dots appear/disappear as level moves)
+  //   SPREAD     ← stereo width (lateral stretch along interaural X)
+  //   DISPERSION ← spectral flatness (tonal = tight, noisy = scattered + shimmer)
+  //   BURST      ← transient/onset (dots kick outward on hits, then settle)
+  const k=0.45+SPREAD*2.4, xs=1+SPREAD*0.9;
+  const scat=FLAT*0.30, burstK=1+BURST*0.9;
+  const exact=LEVEL*MAXP, count=Math.floor(exact), frac=exact-count;
+  ctx.fillStyle='rgba(238,244,255,.92)';
+  for(let i=0;i<=count && i<MAXP;i++){const o=PC[i];
+    const sh=1+0.5*FLAT*Math.sin(TNOW*6+o[3]*6.28);
+    const ox=(o[0]*k*xs + o[4]*scat*sh)*burstK;
+    const oy=(o[1]*k    + o[5]*scat*sh)*burstK;
+    const oz=(o[2]*k    + o[6]*scat*sh)*burstK;
+    const p=project(src[0]+ox,src[1]+oy,src[2]+oz);
+    const r=Math.max(.7,1.0*p[3]);
+    ctx.globalAlpha=(i===count)?(0.92*frac):0.92;   // fade the marginal dot in/out
+    ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+}
+function srcVec(az,el,dist){const A=az*Math.PI/180,E=el*Math.PI/180;
+  const dn=0.18+(dist-1.0)/(10-1.0)*1.15;
+  return [dn*Math.cos(E)*Math.sin(A),dn*Math.sin(E),dn*Math.cos(E)*Math.cos(A)];}
+
+let t0=performance.now();
+function tick(now){const t=(now-t0)/1000;TNOW=t;const eff={};
+  // simulated percussive input: slow bed + a transient every 0.6 s (drives level, count, burst)
+  const beat=t%0.6, trans=Math.exp(-beat*9);
+  LEVEL=Math.max(0,Math.min(1,0.30+0.28*Math.sin(t*0.8)+0.6*trans));
+  BURST=trans;
+  document.getElementById('lvlfill').style.width=(LEVEL*100).toFixed(0)+'%';
+  PARAMS.forEach(p=>{const s=state[p.id];let e=s.val;
+    if(p.lfo&&s.amt>0){const hz=SYNC?2.0:s.rate;const ph=Math.sin(2*Math.PI*hz*t);
+      e=s.val+s.amt*(BIP?ph:(ph*0.5+0.5));e=Math.max(p.min,Math.min(p.max,e));}
+    eff[p.id]=e;drawKnob(p,e);});
+  drawScene(srcVec(eff.azimuth,eff.elevation,eff.distance));
+  requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+
+const TOK=[['--bg-0','#0b0e13','deepest'],['--bg-1','#10151c','panel'],['--bg-2','#161d26','well'],
+['--bg-3','#1e2732','face'],['--line','#2b3644','borders / wire'],['--accent','#3b74e8','fill / LED'],
+['--accent-hi','#5a8cf2','value / seg text'],['--accent-dim','#20365c','segment on'],['--track','#2a3644','knob track'],
+['--text-0','#d6deea','pointer / primary'],['--text-1','#8794a6','secondary'],['--text-2','#5a6675','tick / labels'],
+['--particle','#eef4ff','source core']];
+document.getElementById('swatches').innerHTML=TOK.map(([n,h,d])=>
+  `<div class="sw"><div class="chip" style="background:${h}"></div><div class="info"><b>${h}</b><span>${n} · ${d}</span></div></div>`).join('');
+</script>
+</body>
+</html>

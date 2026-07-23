@@ -86,7 +86,7 @@ audit + off-thread build is Phase 4.
 **Review gate (auditory — yours):** drag Azimuth/Elevation slowly and quickly; motion should be
 smooth and continuous (no stepping between grid points, no zipper/clicks) vs Phase 3's audible steps.
 
-## Phase 5 — Acoustics layer 👀 awaiting review
+## Phase 5 — Acoustics layer ✅ approved (2026-07-23)
 
 - [x] `DistanceModel`: inverse-distance gain (1/r, ref = 1 m; d∈[0.25,10]→gain∈[0.1,4]) +
       air-absorption one-pole LP (`FirstOrderTPTFilter`, cutoff = 20 kHz/max(1,d), floor 1.5 kHz),
@@ -99,14 +99,50 @@ smooth and continuous (no stepping between grid points, no zipper/clicks) vs Pha
 **Review gate (auditory — yours):** raise Distance — the source should get quieter and duller;
 below 1 m it gets louder with full brightness.
 
-## Phase 6 — UI ⬜ pending
+## Phase 6 — Modulation (3 fixed sine LFOs) ✅ approved (2026-07-23)
 
-- [ ] Stage B visual direction (interactive HTML mockup + style guide) — approved first
-- [ ] 2D top-down position pad (azimuth + distance) + elevation slider
+Three built-in sine LFOs, fixed routing: LFO0→azimuth, LFO1→elevation, LFO2→distance.
+Shapes not user-changeable. Offsets add to each base knob value; APVTS base params stay authoritative.
 
-**Review gate:** README-GIF-worthy.
+- [x] `ModulationEngine` (JUCE-free, unit-tested): 3 sine LFOs, per-block eval
+- [x] Host-transport read in `processBlock` (BPM + ppq via `AudioPlayHead`); synced LFOs
+      **phase-lock to ppq** so they align to the bar
+- [x] Params: per-LFO Amount (az ±180°, el ±90°, dist ±6 m) + Rate (0.1–17 Hz) + Division (choice);
+      **global** Polarity (Uni/Bi) + **global** Tempo Sync — 11 new params
+- [x] Rate: 0.1–17 Hz free, or note division 1/32t…4d synced (`bpm/(60·beats)`)
+- [x] Offsets feed the interpolator target (az wraps, el clamps) + `DistanceModel` (dist clamps);
+      motion smoothed by the async rebuild + crossfade + distance smoothers
+- [x] Tests (5): bipolar ±amount, unipolar 0..+amount, zero-amount = static, division→Hz,
+      ppq phase-lock. 22/22 green
+- [x] All formats build; **pluginval strictness 10 SUCCESS**
 
-## Phase 7 — Polish + ship ⬜ pending
+**Review gate (auditory — yours):** raise an LFO Amount — the source orbits (azimuth) / bobs
+(elevation) / pulses nearer-farther (distance). Toggle Sync (needs host transport playing) to lock
+to tempo; toggle Polarity for ± vs upward-only swing.
+
+## Phase 7 — UI 👀 awaiting review
+
+- [x] `SpatialLookAndFeel` + palette from the approved style guide
+- [x] Flat ring knobs (`ModKnob`: pointer = base, fill = modulated value via viz atomics) for az/el/dist/output
+- [x] Control rack: per-row LFO cell (Amount + Rate scrub sliders; Rate swaps to a Division combo
+      when Sync is on) + global Polarity/Clock `SegSwitch`es in the output row
+- [x] `SpatialScene`: receiver (body + two 45° pyramid spikes) + signal-reactive particle cloud
+      + wireframe box + floor grid; orbit-drag + wheel-zoom; **software-rendered** (`juce::Graphics`, 50 Hz)
+- [x] Input analysis in `processBlock` (level / stereo-width / flatness-proxy / transient) → viz atomics → scene
+- [x] All controls wired to APVTS via attachments
+- [x] All formats build; 22/22 tests; **pluginval s10 SUCCESS** (opens/closes the editor)
+- [x] Launched Standalone + screenshot: layout renders correctly (title, scene, knobs, LFO cells, switches)
+
+**Deviation (flagged):** scene is `juce::Graphics` software-rendered, not `juce::OpenGLContext` — matches
+the approved 2D-canvas look, low-risk, cheap (~140 dots). OpenGL remains an optional polish upgrade.
+
+**Known tuning for review:** with no input the cloud is empty (count←level); receiver body reads a touch
+large and only one spike is prominent from the default camera — easy to tweak on feedback.
+
+**Review gate (yours):** load in a DAW with audio, raise LFO Amounts, toggle Polarity/Sync — the knob
+fills and the cloud should move with the sound; the cloud's count/spread/dispersion/burst react to the input.
+
+## Phase 8 — Polish + ship ⬜ pending
 
 - [ ] README + screenshot/GIF, build instructions, honest scope note
 - [ ] pluginval strictness 10
@@ -114,6 +150,18 @@ below 1 m it gets louder with full brightness.
 
 ---
 
-## UI visual direction (feeds Phase 6) ⬜ pending
+## UI visual direction (feeds Phase 7) ✅ approved (2026-07-23)
 
-Stage B of the plan/design skill — run before Phase 6.
+Interactive mockup: `design/ui-style-preview.html`. Dark spatial aesthetic (deep blue-black,
+blue accent `#3b74e8`). Approved decisions:
+- **Layout:** left = OpenGL spatial view (display-only, orbit + wheel-zoom); right = 4-row rack,
+  each row = flat ring knob + LFO cell (vertical Amount/Rate stack). Output row's cell = the two
+  **global** switches stacked (Polarity Uni/Bi, Clock Free/Sync), labels aligned to Amount/Rate.
+- **Knobs:** flat Ableton-style (open track + colored fill + pointer). Under modulation the
+  **pointer stays at base**; only the **fill length** moves.
+- **Receiver:** minimal body + two short, thin **pyramid** spikes at 45° on the interaural ±X axis.
+- **Particle source:** tiny flat dots, no glow, cap ~140. Signal-reactive:
+  **count←level · spread←stereo-width (lateral) · dispersion←spectral-flatness · burst←transient**.
+- Resolved: Free/Sync **global**; Uni/Bi **global**; Bi = ± around knob, Uni = upward-only.
+- Full token set + type roles + control anatomy + JUCE `LookAndFeel` mapping table in the file.
+- Phase 7 also needs input analysis (level/width/flatness/transient) → atomics for the viz.

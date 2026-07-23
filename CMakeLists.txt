@@ -37,11 +37,13 @@ juce_add_binary_data(SpatialPannerAssets
 target_sources(SpatialPanner PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
+    Source/ui/SpatialScene.cpp
     Source/dsp/HrirDatabase.cpp
     Source/dsp/HrirInterpolator.cpp
     Source/dsp/AsyncIrBuilder.cpp
     Source/dsp/BinauralRenderer.cpp
     Source/dsp/DistanceModel.cpp
+    Source/dsp/ModulationEngine.cpp
 )
 
 target_include_directories(SpatialPanner PUBLIC Source)

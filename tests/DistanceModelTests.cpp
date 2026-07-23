@@ -6,10 +6,10 @@
 
 // Phase 5: distance mappings behave, and far sources render quieter + duller than near.
 
-TEST_CASE ("inverse-distance gain follows 1/r from the 1 m reference", "[distance]")
+TEST_CASE ("distance gain is unity at 1 m and attenuates beyond, never boosting", "[distance]")
 {
-    CHECK (DistanceModel::distanceToGain (1.0f) == Catch::Approx (1.0f));
-    CHECK (DistanceModel::distanceToGain (2.0f) == Catch::Approx (0.5f));
+    CHECK (DistanceModel::distanceToGain (1.0f)  == Catch::Approx (1.0f));   // 1 m = min = original level
+    CHECK (DistanceModel::distanceToGain (2.0f)  == Catch::Approx (0.5f));   // 1/r beyond
     CHECK (DistanceModel::distanceToGain (10.0f) == Catch::Approx (0.1f));
     CHECK (DistanceModel::distanceToGain (4.0f) < DistanceModel::distanceToGain (2.0f));
 }

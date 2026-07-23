@@ -85,8 +85,14 @@ low-pass whose cutoff falls with distance (air absorption).
    cross-correlation, align, blend, recombine), off-thread build, atomic double-buffer,
    crossfade. *Gate: smooth motion, no zipper, no RT allocations.*
 5. **Acoustics layer** — distance → gain + air-absorption LPF.
-6. **UI** — (Stage B design first) 2D position pad + elevation slider. *Gate: README GIF.*
-7. **Polish + ship** — README + screenshot/GIF, build instructions, scope note,
+6. **Modulation** — 3 built-in **sine LFOs**, fixed routing (LFO1→azimuth, LFO2→elevation,
+   LFO3→distance). Per-LFO amount + rate + uni/bipolar; global Free/Sync (0.1–17 Hz free,
+   1/32t…4d tempo-synced). LFOs add a smoothed offset to each base knob value driving the
+   engine — base APVTS params stay authoritative. Needs the host-transport snapshot.
+7. **UI** — (Stage B design first, `design/ui-style-preview.html`) OpenGL spatial view
+   (head + particle-cloud source + wireframe box + grid; display-only, orbit + wheel-zoom)
+   and a knob/LFO rack. *Gate: README GIF.*
+8. **Polish + ship** — README + screenshot/GIF, build instructions, scope note,
    pluginval s10, CV entry.
 
 **Deliberately skipped** (protect the timeline): ambisonics, Doppler, SOFA loading,

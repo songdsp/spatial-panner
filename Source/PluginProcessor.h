@@ -9,6 +9,7 @@
 #include "dsp/AsyncIrBuilder.h"
 #include "dsp/BinauralRenderer.h"
 #include "dsp/DistanceModel.h"
+#include "dsp/ModulationEngine.h"
 
 //==============================================================================
 // Spatial Panner — real-time binaural (HRIR) panner.
@@ -58,9 +59,24 @@ public:
         static constexpr const char* elevation  = "elevation";
         static constexpr const char* distance   = "distance";
         static constexpr const char* outputGain = "outputGain";
+
+        // Modulation: three LFOs (0=azimuth, 1=elevation, 2=distance).
+        static constexpr const char* lfoAmount[3] = { "lfo1Amount", "lfo2Amount", "lfo3Amount" };
+        static constexpr const char* lfoRateHz[3] = { "lfo1RateHz", "lfo2RateHz", "lfo3RateHz" };
+        static constexpr const char* lfoDiv[3]    = { "lfo1Div",    "lfo2Div",    "lfo3Div"    };
+        static constexpr const char* lfoBipolar   = "lfoBipolar";  // global polarity
+        static constexpr const char* lfoSync      = "lfoSync";     // global free/sync
     };
 
     juce::AudioProcessorValueTreeState apvts;
+
+    // Display-only snapshot for the editor's spatial view (written once per block).
+    struct Viz
+    {
+        std::atomic<float> az { 0.0f }, el { 0.0f }, dist { 1.0f };   // effective (base + LFO)
+        std::atomic<float> level { 0.0f }, width { 0.0f }, flat { 0.0f }, transient { 0.0f };
+    };
+    Viz viz;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -69,8 +85,10 @@ private:
     AsyncIrBuilder   irBuilder;   // off-thread interpolated-IR builder
     BinauralRenderer renderer;
     DistanceModel    distance;
+    ModulationEngine modEngine;
 
     std::vector<float> monoScratch;   // input summed to mono (sized in prepareToPlay)
+    float prevLevel = 0.0f, transientEnv = 0.0f;   // input-analysis state
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpatialPannerProcessor)
 };

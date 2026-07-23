@@ -1,31 +1,48 @@
 #pragma once
 
 #include "PluginProcessor.h"
-#include <juce_gui_basics/juce_gui_basics.h>
+#include "ui/SpatialLookAndFeel.h"
+#include "ui/ModKnob.h"
+#include "ui/SegSwitch.h"
+#include "ui/SpatialScene.h"
+#include <array>
+#include <memory>
 
 //==============================================================================
-// Phase 1 editor shell. The 2D position pad + elevation slider land in Phase 6
-// after the UI visual-direction stage.
-//==============================================================================
-class SpatialPannerEditor : public juce::AudioProcessorEditor
+class SpatialPannerEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit SpatialPannerEditor (SpatialPannerProcessor&);
-    ~SpatialPannerEditor() override = default;
+    ~SpatialPannerEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
+    void timerCallback() override;
+
     SpatialPannerProcessor& processor;
+    SpatialLookAndFeel lnf;
 
-    juce::Slider azimuth, elevation, distance, outputGain;
-    juce::Label  azimuthLabel, elevationLabel, distanceLabel, outputGainLabel;
+    SpatialScene scene;
 
-    using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    std::unique_ptr<Attachment> azimuthAtt, elevationAtt, distanceAtt, outputGainAtt;
+    // 4 param columns: azimuth, elevation, distance, output
+    std::array<ModKnob, 4>     knobs;
+    std::array<juce::Label, 4> knobLabels, knobValues;
 
-    void addRotary (juce::Slider&, juce::Label&, const juce::String& text);
+    // 3 LFO rows (az/el/dist)
+    std::array<juce::Slider, 3>   amount, rate;
+    std::array<juce::ComboBox, 3> division;
+    std::array<juce::Label, 3>    amountLabel, rateLabel;
+
+    std::unique_ptr<SegSwitch> polarity, sync;
+    juce::Label polarityLabel, clockLabel;
+
+    using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+    std::array<std::unique_ptr<SA>, 4> knobAtt;
+    std::array<std::unique_ptr<SA>, 3> amtAtt, rateAtt;
+    std::array<std::unique_ptr<CA>, 3> divAtt;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpatialPannerEditor)
 };

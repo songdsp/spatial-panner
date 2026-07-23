@@ -11,7 +11,9 @@ namespace
 
 float DistanceModel::distanceToGain (float d)
 {
-    return kRefDistance / std::max (0.25f, d);   // d in [0.25, 10] -> gain in [0.1, 4]
+    // 1 m (the HRIR measurement distance) is the minimum and plays at unity; beyond it,
+    // inverse-distance attenuation. Capped at unity so nothing ever boosts. d in [1,10] -> [0.1,1].
+    return std::min (1.0f, kRefDistance / std::max (kRefDistance, d));
 }
 
 float DistanceModel::distanceToCutoffHz (float d)
