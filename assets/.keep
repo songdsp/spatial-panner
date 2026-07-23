@@ -1,0 +1,2 @@
+# Placeholder so juce_add_binary_data always has a source.
+# Replaced by the baked single-subject HRIR set from tools/ in Phase 2.
