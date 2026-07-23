@@ -6,7 +6,7 @@ by **azimuth, elevation, and distance** — by convolving it with head-related i
 responses (HRIRs), so the source images in 3D over headphones. Three built-in LFOs can
 animate the position, and a live 3D view shows the source moving around a listener.
 
-![output](/Users/caitsy/Code/DSP/JUCE-Projects/Spatial Panner/materials/output.gif)
+![output](materials/output.gif)
 
 ---
 
