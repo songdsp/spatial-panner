@@ -23,22 +23,28 @@ From `materials/marl_nyu/documentation.pdf` + the bundled MATLAB functions:
   azimuth count per ring varies (24 at el 0° in 15° steps → 1 at el +90°).
 - **Coordinate convention:** azimuth 0° = front, +90° = right, −90° = left,
   ±180° = back; elevation +90° = above.
-- **Key DSP fact:** the filters are **minimum-phase with the interaural delay split
-  out into the scalar `ITD`.** Correct reconstruction (per `soundIR.m`) re-inserts
-  that delay by delaying the *contralateral* ear by `|ITD|` samples
-  (`ITD > 0` ⇒ source on the right ⇒ delay the left ear). This split is what makes
-  interpolation clean, and it is a core interview talking point.
+- **Key DSP fact (verified in the LISTEN data, corrects the doc's general claim):**
+  for this subset the `ITD` scalar field is **0** and `specs.comments` says
+  *"minimum phase with the ITD incorporated"* — the interaural delay is **baked into
+  the IR waveforms**, not stored separately. Cross-correlating L vs R confirms it:
+  0 samples at az 0°, **+32 samp (+0.73 ms) at az +90°**, −34 samp at az −90°.
+  Consequences:
+  - **Rendering is just two convolutions** (input × L-IR → left, × R-IR → right).
+    **No separate ITD delay line** — applying one would double-count the delay.
+  - **Interpolation must handle the embedded delay:** naive linear IR blending
+    comb-filters. Fix = **re-derive the interaural delay by cross-correlation**,
+    time-align the IRs, interpolate aligned filters + delays separately, recombine.
+    (We compute the ITD ourselves — a stronger DSP story than reading a scalar.)
 
 ---
 
 ## Architecture
 
 ```
-mono/stereo in ─▶ [convolve L/R with interpolated HRIR] ─▶ [fractional ITD delay per ear]
-                                                                     │
-                                            [distance: gain + air-absorption LPF]
-                                                                     ▼
-                                                              stereo (binaural) out
+mono/stereo in ─▶ [convolve L/R with interpolated HRIR] ─▶ [distance: gain + air-absorption LPF]
+                     (delay already baked into the IRs)                    │
+                                                                           ▼
+                                                                    stereo (binaural) out
 ```
 
 - **Offline bake, not runtime parsing.** A Python/`scipy.io.loadmat` tool converts one
@@ -50,8 +56,8 @@ mono/stereo in ─▶ [convolve L/R with interpolated HRIR] ─▶ [fractional I
   first; then **4-point bilinear** on the grid (bracket elevation rings × azimuths,
   azimuth wraps). Min-phase IRs interpolate well in the time domain; ITD interpolated
   separately as a scalar.
-- **`BinauralRenderer`** — the RT core: 2× convolution + 2× fractional delay (ITD) +
-  crossfade on filter change.
+- **`BinauralRenderer`** — the RT core: 2× convolution (delay is in the IRs) + crossfade
+  on filter change.
 - **Real-time discipline:** IR lookup/interpolation runs **off the audio thread**;
   the new filter is published to the audio thread by an **atomic pointer swap**
   (double buffer) and crossfaded. **No allocation or locks in `processBlock`.**
@@ -73,10 +79,11 @@ low-pass whose cutoff falls with distance (air absorption).
    (mono/stereo in → stereo out), editor shell, state I/O, Catch2, pluginval s5.
 2. **HRIR bake + load** — Python `.mat`→binary tool (one subject); `HrirDatabase`
    loads + resamples; verify a dumped IR against MATLAB `viewIR`.
-3. **Binaural core (nearest-neighbour)** — `BinauralRenderer`: 2× convolve + ITD delay,
+3. **Binaural core (nearest-neighbour)** — `BinauralRenderer`: 2× convolve (delay in IRs),
    NN lookup. *Gate: drag position, hear it move around the head.*
-4. **Interpolation + RT-safe swap** — 4-point bilinear, off-thread build, atomic
-   double-buffer, crossfade. *Gate: smooth motion, no zipper, no RT allocations.*
+4. **Interpolation + RT-safe swap** — delay-decomposed 4-point bilinear (re-derive ITD by
+   cross-correlation, align, blend, recombine), off-thread build, atomic double-buffer,
+   crossfade. *Gate: smooth motion, no zipper, no RT allocations.*
 5. **Acoustics layer** — distance → gain + air-absorption LPF.
 6. **UI** — (Stage B design first) 2D position pad + elevation slider. *Gate: README GIF.*
 7. **Polish + ship** — README + screenshot/GIF, build instructions, scope note,

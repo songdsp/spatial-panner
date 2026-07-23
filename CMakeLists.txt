@@ -25,18 +25,19 @@ juce_add_plugin(SpatialPanner
     AU_MAIN_TYPE kAudioUnitType_Effect
 )
 
-# Baked binaural filter set (single LISTEN subject) + fonts/icons live here once
-# tools/ has generated them. Placeholder kept so the target always exists.
+# Baked binaural filter set (single LISTEN subject, S001), produced offline by
+# tools/bake_hrir.py. Format documented in that script and in Source/dsp/HrirDatabase.h.
 juce_add_binary_data(SpatialPannerAssets
     HEADER_NAME BinaryData.h
     NAMESPACE BinaryData
     SOURCES
-        assets/.keep
+        assets/hrir_S001.bin
 )
 
 target_sources(SpatialPanner PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
+    Source/dsp/HrirDatabase.cpp
 )
 
 target_include_directories(SpatialPanner PUBLIC Source)

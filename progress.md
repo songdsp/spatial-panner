@@ -8,7 +8,7 @@ Phase tracker for the plan (`PLAN.md`). Statuses:
 
 ---
 
-## Phase 1 — Skeleton 👀 awaiting review
+## Phase 1 — Skeleton ✅ approved (2026-07-23)
 
 CMake plugin project, full parameter model, editor shell, host plumbing.
 
@@ -25,19 +25,27 @@ CMake plugin project, full parameter model, editor shell, host plumbing.
 - [ ] auval on AU — must be run from a **user terminal** (sandboxed shell sees no third-party AUs):
       `auval -v aufx Sptp Chai`
 
-**Review notes:** _(awaiting user review)_ — plan + scaffold complete and verified green.
-Commit held until Phase 1 is approved.
+**Review notes:** approved 2026-07-23, committed by user. VST3 passed pluginval s5;
+AU builds/signs/installs but `auval` didn't register from the user terminal (registry
+nudge inconclusive) — accepted as a cosmetic caveat, not a blocker. Same caveat as Porc-Chop.
 
 ---
 
-## Phase 2 — HRIR bake + load ⬜ pending
+## Phase 2 — HRIR bake + load 👀 awaiting review
 
-- [ ] Python `.mat` → flat binary tool in `tools/` (one LISTEN subject; az, el, itd, L[512], R[512])
-- [ ] `juce_add_binary_data` wires the baked set (replaces `assets/.keep`)
-- [ ] `HrirDatabase`: load + resample to host SR in `prepareToPlay`; elevation-ring spatial index
-- [ ] Verify a dumped IR matches MATLAB `viewIR` for the same direction
+- [x] Python `.mat` → flat binary tool `tools/bake_hrir.py` (S001; SPH1 format: az, el, L[512], R[512])
+      — ITD **not** stored: the delay is baked into the LISTEN waveforms (verified by
+      cross-correlation: 0 samp at 0°, +32 at +90°, −34 at −90°); `.mat` ITD field is 0
+- [x] `juce_add_binary_data` wires `assets/hrir_S001.bin` (749.5 KiB, 187 points)
+- [x] `HrirDatabase`: parse blob, elevation-ring spatial index, resample to host SR, great-circle NN lookup
+- [x] Verification (no MATLAB available): Python round-trip (exact byte-match to source arrays)
+      **+** C++ tests — 4 new cases: parse shape (187/512/44100), rings match documented grid
+      (24×7,12,6,1), NN snaps correctly, resample-to-48k. All 7 tests green.
+- [x] Plugin (VST3/AU/Standalone) + tests build green with the new source
 
-**Review gate:** dumped IR matches the reference.
+**Review gate:** data path verified against the documented LISTEN grid + byte-exact round-trip.
+**Note:** design correction — no separate ITD delay line (delay is in the IRs); see PLAN.md.
+Bake tool uses Anaconda py3.13 (scipy 1.15.3); `tools/requirements.txt` for reproducibility.
 
 ## Phase 3 — Binaural core (nearest-neighbour) ⬜ pending
 
