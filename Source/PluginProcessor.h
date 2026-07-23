@@ -4,6 +4,9 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 
+#include "dsp/HrirDatabase.h"
+#include "dsp/BinauralRenderer.h"
+
 //==============================================================================
 // Spatial Panner — real-time binaural (HRIR) panner.
 //
@@ -58,6 +61,12 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    HrirDatabase    hrir;
+    BinauralRenderer renderer;
+    int             currentIrIndex = -1;   // last direction loaded into the renderer
+
+    std::vector<float> monoScratch;         // input summed to mono (sized in prepareToPlay)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpatialPannerProcessor)
 };

@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "BinaryData.h"
 
 //==============================================================================
 SpatialPannerProcessor::SpatialPannerProcessor()
@@ -44,9 +45,24 @@ SpatialPannerProcessor::createParameterLayout()
 }
 
 //==============================================================================
-void SpatialPannerProcessor::prepareToPlay (double, int)
+void SpatialPannerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    // Binaural engine preparation (HRIR load/resample, convolvers, delays) lands in Phase 2/3.
+    if (! hrir.isLoaded())
+        hrir.loadFromBinary (BinaryData::hrir_S001_bin, (size_t) BinaryData::hrir_S001_binSize);
+
+    hrir.prepare (sampleRate);
+    renderer.prepare (sampleRate, hrir.getWorkingIrLength());
+
+    monoScratch.assign ((size_t) samplesPerBlock, 0.0f);
+
+    // Load the direction for the current parameter values so the first block is correct.
+    currentIrIndex = hrir.nearestIndex (apvts.getRawParameterValue (ParamID::azimuth)->load(),
+                                        apvts.getRawParameterValue (ParamID::elevation)->load());
+    if (currentIrIndex >= 0)
+    {
+        const auto& p = hrir.getPoint (currentIrIndex);
+        renderer.setImpulseResponse (p.left.data(), p.right.data(), hrir.getWorkingIrLength());
+    }
 }
 
 bool SpatialPannerProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -65,18 +81,48 @@ void SpatialPannerProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 {
     juce::ScopedNoDenormals noDenormals;
 
-    const int numIn  = getTotalNumInputChannels();
-    const int numOut = getTotalNumOutputChannels();
+    const int numIn      = getTotalNumInputChannels();
+    const int numOut     = getTotalNumOutputChannels();
+    const int numSamples = buffer.getNumSamples();
 
-    // If mono in / stereo out, mirror the mono channel to the right before processing.
-    if (numIn == 1 && numOut == 2)
-        buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
+    // A positioned point source is mono: sum whatever the host gave us to one channel.
+    // (monoScratch is sized in prepareToPlay; blocks never exceed that.)
+    const int n = juce::jmin (numSamples, (int) monoScratch.size());
+    std::fill (monoScratch.begin(), monoScratch.begin() + n, 0.0f);
+    for (int ch = 0; ch < numIn; ++ch)
+    {
+        const float* in = buffer.getReadPointer (ch);
+        for (int i = 0; i < n; ++i)
+            monoScratch[(size_t) i] += in[i];
+    }
+    if (numIn > 1)
+    {
+        const float norm = 1.0f / (float) numIn;
+        for (int i = 0; i < n; ++i)
+            monoScratch[(size_t) i] *= norm;
+    }
 
-    // Clear any output channels the host handed us beyond the input count.
-    for (int ch = numIn; ch < numOut; ++ch)
-        buffer.clear (ch, 0, buffer.getNumSamples());
+    // Update the HRIR to the nearest measured direction if the source moved.
+    if (hrir.isLoaded())
+    {
+        const int idx = hrir.nearestIndex (apvts.getRawParameterValue (ParamID::azimuth)->load(),
+                                           apvts.getRawParameterValue (ParamID::elevation)->load());
+        if (idx >= 0 && idx != currentIrIndex)
+        {
+            currentIrIndex = idx;
+            const auto& p = hrir.getPoint (idx);
+            renderer.setImpulseResponse (p.left.data(), p.right.data(), hrir.getWorkingIrLength());
+        }
+    }
 
-    // --- Phase 1: pass-through with output gain. Binaural render replaces this in Phase 3. ---
+    // Convolve mono -> binaural stereo. Output is always the first two channels.
+    if (numOut >= 2 && renderer.isPrepared())
+        renderer.process (monoScratch.data(), buffer.getWritePointer (0),
+                          buffer.getWritePointer (1), n);
+
+    for (int ch = 2; ch < numOut; ++ch)
+        buffer.clear (ch, 0, numSamples);
+
     const float gain = juce::Decibels::decibelsToGain (
         apvts.getRawParameterValue (ParamID::outputGain)->load());
     buffer.applyGain (gain);

@@ -31,7 +31,7 @@ nudge inconclusive) — accepted as a cosmetic caveat, not a blocker. Same cavea
 
 ---
 
-## Phase 2 — HRIR bake + load 👀 awaiting review
+## Phase 2 — HRIR bake + load ✅ approved (2026-07-23)
 
 - [x] Python `.mat` → flat binary tool `tools/bake_hrir.py` (S001; SPH1 format: az, el, L[512], R[512])
       — ITD **not** stored: the delay is baked into the LISTEN waveforms (verified by
@@ -47,12 +47,23 @@ nudge inconclusive) — accepted as a cosmetic caveat, not a blocker. Same cavea
 **Note:** design correction — no separate ITD delay line (delay is in the IRs); see PLAN.md.
 Bake tool uses Anaconda py3.13 (scipy 1.15.3); `tools/requirements.txt` for reproducibility.
 
-## Phase 3 — Binaural core (nearest-neighbour) ⬜ pending
+## Phase 3 — Binaural core (nearest-neighbour) 👀 awaiting review
 
-- [ ] `BinauralRenderer`: 2× convolution + per-ear fractional ITD delay
-- [ ] Nearest-neighbour direction lookup (azimuth wrap-aware)
+- [x] `BinauralRenderer`: 2× direct-form FIR convolution, power-of-two circular buffer
+      (delay is baked in the IRs — no ITD line). All allocation in `prepare()`; `process()` RT-safe
+- [x] Nearest-neighbour direction lookup (great-circle, azimuth wrap-aware) from `HrirDatabase`
+- [x] ~5 ms linear crossfade on filter swap (double-buffered active/previous coeffs) to avoid clicks
+- [x] Wired into `PluginProcessor`: load/prepare DB in `prepareToPlay`, sum input to mono,
+      NN lookup per block, convolve → stereo, output gain
+- [x] Tests: impulse-in reproduces the IR exactly; a +90° direction images louder + earlier in
+      the right ear (energy + onset). 9/9 green
+- [x] All formats build; **pluginval s5 SUCCESS** (exercises processBlock across bus layouts/blocks)
+- [x] Zero-input-channel edge guarded
 
-**Review gate:** drag position → source moves around the head.
+**Review gate (auditory — yours):** load the Standalone or VST3, feed mono audio, drag Azimuth
+from −90 → +90 and Elevation up/down; the source should sweep around/over your head with no clicks.
+RT note: `processBlock` is already allocation/lock-free (NN lookup + coeff copy only); the formal
+audit + off-thread build is Phase 4.
 
 ## Phase 4 — Interpolation + RT-safe swap ⬜ pending
 

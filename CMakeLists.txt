@@ -38,6 +38,7 @@ target_sources(SpatialPanner PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/dsp/HrirDatabase.cpp
+    Source/dsp/BinauralRenderer.cpp
 )
 
 target_include_directories(SpatialPanner PUBLIC Source)
