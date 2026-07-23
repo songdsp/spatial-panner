@@ -142,11 +142,24 @@ large and only one spike is prominent from the default camera — easy to tweak 
 **Review gate (yours):** load in a DAW with audio, raise LFO Amounts, toggle Polarity/Sync — the knob
 fills and the cloud should move with the sound; the cloud's count/spread/dispersion/burst react to the input.
 
-## Phase 8 — Polish + ship ⬜ pending
+## Post-review refinements (2026-07-23)
 
-- [ ] README + screenshot/GIF, build instructions, honest scope note
-- [ ] pluginval strictness 10
-- [ ] CV entry finalised with the exact method named
+- Distance: range changed to **1–10 m** (1 m = min = unity level, the HRIR measurement distance);
+  gain capped at unity so it never boosts, only attenuates + air-LPF beyond 1 m.
+- Scene: removed wheel-zoom; fixed orbit pitch (full above/below via clamp `[-1.3,1.3]`); replaced
+  receiver with a single symmetric 3D pyramid "head" pointing front; removed decorative blue dots.
+- Azimuth: removed the internal `wrap180` fold — +180 and −180 now stay two distinct values with no
+  jump; the interpolator wraps internally so both render the same position.
+- Elevation: **kept −45°…+90°** (LISTEN measured range) by decision — accurate to the dataset, no fabrication.
+
+## Phase 8 — Polish + ship 🔨 in progress
+
+- [x] Initial scene camera set to azimuth 0 / elevation 0 (front, eye-level)
+- [x] `README.md` — what/why, features, how-it-works (method named), build instructions, honest scope note
+- [x] `docs/` folder + placeholder; screenshot/GIF **left as a manual TODO for the user**
+- [x] pluginval strictness 10 (passing throughout)
+- [ ] User: add `docs/screenshot.png` (+ optional `docs/demo.gif`), push to a public GitHub repo
+- [ ] CV entry finalised with the exact method named (optional — draft available on request)
 
 ---
 

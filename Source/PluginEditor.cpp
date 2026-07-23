@@ -125,7 +125,7 @@ void SpatialPannerEditor::paint (juce::Graphics& g)
     g.drawText ("SPATIAL PANNER", 34, 0, 260, 40, juce::Justification::centredLeft);
     g.setColour (Palette::text2);
     g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
-    g.drawText ("BINAURAL · HRIR · LISTEN S001", getLocalBounds().removeFromTop (40).removeFromRight (260).reduced (10, 0),
+    g.drawText ("BINAURAL - HRIR - LISTEN S001", getLocalBounds().removeFromTop (40).removeFromRight (260).reduced (10, 0),
                 juce::Justification::centredRight);
 }
 

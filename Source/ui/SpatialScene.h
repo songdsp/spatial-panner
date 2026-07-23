@@ -34,7 +34,7 @@ private:
 
     SpatialPannerProcessor& processor;
 
-    float camYaw = -0.6f, camPitch = 0.5f, camZoom = 1.0f;
+    float camYaw = 0.0f, camPitch = 0.0f, camZoom = 1.0f;   // initial view: front, eye-level
     juce::Point<float> dragStart;
     float yawStart = 0.0f, pitchStart = 0.0f;
 

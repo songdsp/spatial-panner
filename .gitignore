@@ -14,3 +14,6 @@ pluginval.app/
 # Raw MARL-NYU HRIR database: research data, ~245 MB, not ours to redistribute.
 # Only the small derived single-subject bake (assets/) ships. See NOTICE.md.
 materials/marl_nyu/HRIRrepository/
+
+# packaged installers
+dist/

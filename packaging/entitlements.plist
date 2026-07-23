@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Audio plugins are dynamically loaded into third-party hosts (DAWs) that
+         are signed by a different Team ID, and they load JUCE/system dylibs at
+         runtime. Hardened-runtime library validation would block that, so it is
+         disabled. This is the standard, minimal entitlement set for a JUCE
+         audio effect with no JIT. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+</dict>
+</plist>

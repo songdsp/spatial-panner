@@ -201,9 +201,10 @@ void SpatialPannerProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 
     const auto off = modEngine.processBlock (n, amount, rateHz, div, sync, bipolar, tr);
 
-    // azimuth wraps around; elevation/distance clamp to their meaningful ranges.
-    auto wrap180 = [] (float a) { a = std::fmod (a + 180.0f, 360.0f); if (a < 0.0f) a += 360.0f; return a - 180.0f; };
-    const float effAz   = wrap180 (raw (ParamID::azimuth) + off.az);
+    // Azimuth is passed through unwrapped: the interpolator maps any angle onto the
+    // ring, so +180 and -180 render the same position but remain two distinct values
+    // (no fold/jump at the endpoints). Elevation/distance clamp to their ranges.
+    const float effAz   = raw (ParamID::azimuth) + off.az;
     const float effEl   = juce::jlimit (-45.0f, 90.0f, raw (ParamID::elevation) + off.el);
     const float effDist = juce::jlimit (1.0f, 10.0f,   raw (ParamID::distance)  + off.dist);
 
