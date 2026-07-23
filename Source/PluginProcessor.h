@@ -5,6 +5,8 @@
 #include <juce_dsp/juce_dsp.h>
 
 #include "dsp/HrirDatabase.h"
+#include "dsp/HrirInterpolator.h"
+#include "dsp/AsyncIrBuilder.h"
 #include "dsp/BinauralRenderer.h"
 
 //==============================================================================
@@ -21,7 +23,7 @@ public:
 
     //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
-    void releaseResources() override {}
+    void releaseResources() override;
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
@@ -62,11 +64,11 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    HrirDatabase    hrir;
+    HrirDatabase     hrir;
+    AsyncIrBuilder   irBuilder;   // off-thread interpolated-IR builder
     BinauralRenderer renderer;
-    int             currentIrIndex = -1;   // last direction loaded into the renderer
 
-    std::vector<float> monoScratch;         // input summed to mono (sized in prepareToPlay)
+    std::vector<float> monoScratch;   // input summed to mono (sized in prepareToPlay)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpatialPannerProcessor)
 };

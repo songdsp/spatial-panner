@@ -65,13 +65,26 @@ from −90 → +90 and Elevation up/down; the source should sweep around/over yo
 RT note: `processBlock` is already allocation/lock-free (NN lookup + coeff copy only); the formal
 audit + off-thread build is Phase 4.
 
-## Phase 4 — Interpolation + RT-safe swap ⬜ pending
+## Phase 4 — Interpolation + RT-safe swap 👀 awaiting review
 
-- [ ] 4-point bilinear interpolation on the grid; ITD interpolated separately
-- [ ] Off-thread IR build + atomic double-buffer pointer swap + crossfade
-- [ ] No allocations/locks in `processBlock` (audited)
+- [x] `HrirInterpolator`: 4-point bilinear on the irregular grid (elevation-ring bracket ×
+      azimuth bracket with wrap), **delay-decomposed** — align each IR by a robust bulk delay,
+      blend aligned filters, interpolate the per-ear delay separately, re-apply as a fractional
+      delay. Interpolates ITD correctly, no comb-filtering
+- [x] Bulk-delay estimate = **envelope-peak − pre-roll**, not a threshold onset. Fixed a real bug:
+      threshold onset mis-estimated contralateral (shadowed) IRs, collapsing ITD at some off-grid
+      angles (67.5°, 82.5°). Post-fix the azimuth sweep is smooth: ITD lag 0→2→5→8→11→15→19→21→22→25→27→29→32
+- [x] `AsyncIrBuilder`: worker thread builds interpolated IRs off the audio thread; handed to
+      `processBlock` via a **lock-free triple buffer** (poll-based, so the audio thread never
+      touches a lock/condvar). Initial IR built synchronously in `prepare` for a correct first block
+- [x] `processBlock` only stores the target (atomics) + consumes ready IRs; the renderer copies into
+      preallocated buffers and crossfades — **no build, no locks, no allocations** on the audio thread
+- [x] Tests: exact-grid round-trip (corr ≈ 1), monotonic ITD sweep (cross-correlation), off-grid
+      onset between neighbours, ±180 wrap, async publish matches a direct build + worker rebuild. 14/14 green
+- [x] All formats build; **pluginval strictness 10 SUCCESS** (automation, prepare/release, odd blocks, threads)
 
-**Review gate:** smooth continuous motion, no zipper, RT-safe.
+**Review gate (auditory — yours):** drag Azimuth/Elevation slowly and quickly; motion should be
+smooth and continuous (no stepping between grid points, no zipper/clicks) vs Phase 3's audible steps.
 
 ## Phase 5 — Acoustics layer ⬜ pending
 

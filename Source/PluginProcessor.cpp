@@ -55,14 +55,20 @@ void SpatialPannerProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
 
     monoScratch.assign ((size_t) samplesPerBlock, 0.0f);
 
-    // Load the direction for the current parameter values so the first block is correct.
-    currentIrIndex = hrir.nearestIndex (apvts.getRawParameterValue (ParamID::azimuth)->load(),
-                                        apvts.getRawParameterValue (ParamID::elevation)->load());
-    if (currentIrIndex >= 0)
-    {
-        const auto& p = hrir.getPoint (currentIrIndex);
-        renderer.setImpulseResponse (p.left.data(), p.right.data(), hrir.getWorkingIrLength());
-    }
+    // Start the off-thread interpolated-IR builder at the current position, then load
+    // its initial IR so the first block is correct.
+    const float az = apvts.getRawParameterValue (ParamID::azimuth)->load();
+    const float el = apvts.getRawParameterValue (ParamID::elevation)->load();
+    irBuilder.prepare (hrir, az, el);
+
+    const float* L = nullptr; const float* R = nullptr; int len = 0;
+    if (irBuilder.tryGetLatest (L, R, len))
+        renderer.setImpulseResponse (L, R, len);
+}
+
+void SpatialPannerProcessor::releaseResources()
+{
+    irBuilder.stop();
 }
 
 bool SpatialPannerProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -102,17 +108,14 @@ void SpatialPannerProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             monoScratch[(size_t) i] *= norm;
     }
 
-    // Update the HRIR to the nearest measured direction if the source moved.
-    if (hrir.isLoaded())
+    // Hand the current position to the off-thread builder, and pick up an interpolated
+    // IR if one is ready. Both calls are lock-free and allocation-free.
+    irBuilder.setTarget (apvts.getRawParameterValue (ParamID::azimuth)->load(),
+                         apvts.getRawParameterValue (ParamID::elevation)->load());
     {
-        const int idx = hrir.nearestIndex (apvts.getRawParameterValue (ParamID::azimuth)->load(),
-                                           apvts.getRawParameterValue (ParamID::elevation)->load());
-        if (idx >= 0 && idx != currentIrIndex)
-        {
-            currentIrIndex = idx;
-            const auto& p = hrir.getPoint (idx);
-            renderer.setImpulseResponse (p.left.data(), p.right.data(), hrir.getWorkingIrLength());
-        }
+        const float* L = nullptr; const float* R = nullptr; int len = 0;
+        if (irBuilder.tryGetLatest (L, R, len))
+            renderer.setImpulseResponse (L, R, len);
     }
 
     // Convolve mono -> binaural stereo. Output is always the first two channels.
