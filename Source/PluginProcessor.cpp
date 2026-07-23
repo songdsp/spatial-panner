@@ -52,6 +52,7 @@ void SpatialPannerProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
 
     hrir.prepare (sampleRate);
     renderer.prepare (sampleRate, hrir.getWorkingIrLength());
+    distance.prepare (sampleRate, samplesPerBlock);
 
     monoScratch.assign ((size_t) samplesPerBlock, 0.0f);
 
@@ -107,6 +108,9 @@ void SpatialPannerProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         for (int i = 0; i < n; ++i)
             monoScratch[(size_t) i] *= norm;
     }
+
+    // Distance cues on the mono source (before convolution): 1/r gain + air-absorption LPF.
+    distance.process (monoScratch.data(), n, apvts.getRawParameterValue (ParamID::distance)->load());
 
     // Hand the current position to the off-thread builder, and pick up an interpolated
     // IR if one is ready. Both calls are lock-free and allocation-free.

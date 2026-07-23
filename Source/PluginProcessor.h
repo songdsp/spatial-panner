@@ -8,6 +8,7 @@
 #include "dsp/HrirInterpolator.h"
 #include "dsp/AsyncIrBuilder.h"
 #include "dsp/BinauralRenderer.h"
+#include "dsp/DistanceModel.h"
 
 //==============================================================================
 // Spatial Panner — real-time binaural (HRIR) panner.
@@ -67,6 +68,7 @@ private:
     HrirDatabase     hrir;
     AsyncIrBuilder   irBuilder;   // off-thread interpolated-IR builder
     BinauralRenderer renderer;
+    DistanceModel    distance;
 
     std::vector<float> monoScratch;   // input summed to mono (sized in prepareToPlay)
 

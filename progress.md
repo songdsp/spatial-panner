@@ -86,12 +86,18 @@ audit + off-thread build is Phase 4.
 **Review gate (auditory — yours):** drag Azimuth/Elevation slowly and quickly; motion should be
 smooth and continuous (no stepping between grid points, no zipper/clicks) vs Phase 3's audible steps.
 
-## Phase 5 — Acoustics layer ⬜ pending
+## Phase 5 — Acoustics layer 👀 awaiting review
 
-- [ ] Distance → inverse-distance gain
-- [ ] Distance → air-absorption one-pole low-pass
+- [x] `DistanceModel`: inverse-distance gain (1/r, ref = 1 m; d∈[0.25,10]→gain∈[0.1,4]) +
+      air-absorption one-pole LP (`FirstOrderTPTFilter`, cutoff = 20 kHz/max(1,d), floor 1.5 kHz),
+      applied to the mono source pre-convolution; gain smoothed per-sample, cutoff per-block
+- [x] Wired into `processBlock` between the mono sum and the binaural render (one filter, not two)
+- [x] Tests: gain mapping = 1/r, cutoff falls with distance + flat inside 1 m, and a rendered
+      far source is measurably **quieter** (RMS) **and duller** (HF fraction) than near. 17/17 green
+- [x] All formats build; **pluginval strictness 10 SUCCESS**
 
-**Review gate:** moving away is quieter + duller.
+**Review gate (auditory — yours):** raise Distance — the source should get quieter and duller;
+below 1 m it gets louder with full brightness.
 
 ## Phase 6 — UI ⬜ pending
 

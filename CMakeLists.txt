@@ -41,6 +41,7 @@ target_sources(SpatialPanner PRIVATE
     Source/dsp/HrirInterpolator.cpp
     Source/dsp/AsyncIrBuilder.cpp
     Source/dsp/BinauralRenderer.cpp
+    Source/dsp/DistanceModel.cpp
 )
 
 target_include_directories(SpatialPanner PUBLIC Source)
